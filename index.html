@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LITPATH | Văn Tự Học Song Ngữ</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Georgia', 'serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb', // Xanh dương chủ đạo
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                        accent: {
+                            light: '#fef3c7', // Vàng nhạt
+                            main: '#f59e0b',
+                        },
+                        action: {
+                            main: '#fb923c', // Cam/Hồng pastel cho nút
+                            hover: '#f97316',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s ease; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Cấu hình thẻ xoay lật 3D cho flashcard */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #818cf8; }
+        .dark ::-webkit-scrollbar-track { background: #1e293b; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- MOCK DATA ---
+        const MOCK_TOPICS = [
+            { id: 1, title: 'Truyện ngắn hiện đại', en: 'Modern Short Stories', grade: '11', time: '45 phút', level: 'Development', icon: 'fa-book-open', image: 'https://placehold.co/400x300/e0e7ff/4f46e5?text=Truyen+Ngan', progress: 60 },
+            { id: 2, title: 'Thơ ca lãng mạn', en: 'Romantic Poetry', grade: '11', time: '30 phút', level: 'Foundation', icon: 'fa-feather-alt', image: 'https://placehold.co/400x300/fce7f3/db2777?text=Tho+Ca', progress: 25 },
+            { id: 3, title: 'Kí và Tuỳ bút', en: 'Memoirs & Essays', grade: '12', time: '60 phút', level: 'Challenge', icon: 'fa-pen-fancy', image: 'https://placehold.co/400x300/dcfce7/16a34a?text=Tuy+But', progress: 10 },
+            { id: 4, title: 'Văn học dân gian', en: 'Folk Literature', grade: '10', time: '40 phút', level: 'Foundation', icon: 'fa-leaf', image: 'https://placehold.co/400x300/fef08a/ca8a04?text=Dan+Gian', progress: 100 },
+            { id: 5, title: 'Nghị luận xã hội', en: 'Social Discourse', grade: '12', time: '45 phút', level: 'Development', icon: 'fa-comments', image: 'https://placehold.co/400x300/ffedd5/f97316?text=Nghi+Luan', progress: 45 },
+            { id: 6, title: 'Văn học trung đại', en: 'Medieval Literature', grade: '10', time: '50 phút', level: 'Challenge', icon: 'fa-scroll', image: 'https://placehold.co/400x300/e2e8f0/475569?text=Trung+Dai', progress: 0 }
+        ];
+
+        const MOCK_VOCAB = [
+            { en: 'Metaphor', vi: 'Ẩn dụ', pron: '/ˈmet.ə.fɔːr/', ex: 'The author uses metaphor to describe the character.', exVi: 'Tác giả dùng ẩn dụ để miêu tả nhân vật.' },
+            { en: 'Simile', vi: 'So sánh', pron: '/ˈsɪm.ɪ.li/', ex: 'A simile is a figure of speech comparing two unlike things.', exVi: 'So sánh là biện pháp tu từ so sánh hai vật không giống nhau.' },
+            { en: 'Personification', vi: 'Nhân hóa', pron: '/pɚˌsɑː.nə.fəˈkeɪ.ʃən/', ex: 'The wind howled in the night is an example of personification.', exVi: 'Gió rít trong đêm là một ví dụ về nhân hóa.' },
+            { en: 'Foreshadowing', vi: 'Điềm báo', pron: '/fɔːrˈʃæd.oʊ.ɪŋ/', ex: 'Foreshadowing creates suspense in the story.', exVi: 'Điềm báo tạo ra sự hồi hộp trong câu chuyện.' }
+        ];
+
+        // --- SHARED COMPONENTS ---
+        const Button = ({ children, variant = 'primary', className = '', onClick }) => {
+            const baseStyle = "px-4 py-2 rounded-xl font-bold transition-all duration-300 flex items-center justify-center cursor-pointer";
+            const variants = {
+                primary: "bg-primary-600 hover:bg-primary-700 text-white shadow-md hover:shadow-lg",
+                outline: "border-2 border-primary-600 text-primary-600 hover:bg-primary-50 dark:border-primary-500 dark:text-primary-400 dark:hover:bg-slate-800",
+                accent: "bg-action-main hover:bg-action-hover text-white shadow-md hover:shadow-lg"
+            };
+            return (
+                <button onClick={onClick} className={`${baseStyle} ${variants[variant]} ${className}`}>
+                    {children}
+                </button>
+            );
+        };
+
+        // --- NAVIGATION BAR ---
+        const Navbar = ({ currentTab, setCurrentTab, darkMode, toggleDarkMode, userRole, setUserRole }) => {
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            
+            const studentNavItems = [
+                { id: 'home', label: 'Trang chủ', en: 'Home', icon: 'fa-home' },
+                { id: 'library', label: 'Thư viện', en: 'Library', icon: 'fa-book' },
+                { id: 'reading', label: 'Đọc hiểu', en: 'Reading', icon: 'fa-glasses' },
+                { id: 'english', label: 'Góc T.Anh', en: 'English', icon: 'fa-language' },
+                { id: 'diary', label: 'Nhật kí', en: 'Diary', icon: 'fa-book-journal-whills' },
+                { id: 'progress', label: 'Tiến trình', en: 'Progress', icon: 'fa-chart-line' }
+            ];
+
+            return (
+                <nav className="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16">
+                            <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentTab('home')}>
+                                <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-action-main rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg">L</div>
+                                <span className="font-bold text-xl tracking-tight text-primary-700 dark:text-primary-400 hidden sm:block">LITPATH</span>
+                            </div>
+                            
+                            {/* Desktop Menu - For Students */}
+                            {userRole === 'student' && (
+                                <div className="hidden lg:flex items-center space-x-1">
+                                    {studentNavItems.map(item => (
+                                        <button 
+                                            key={item.id} 
+                                            onClick={() => setCurrentTab(item.id)}
+                                            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex flex-col items-center ${currentTab === item.id ? 'text-primary-600 bg-primary-50 dark:bg-slate-800 dark:text-primary-400' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`}
+                                        >
+                                            <span className="flex items-center gap-1"><i className={`fas ${item.icon} text-xs`}></i> {item.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            
+                            {/* Search bar - For Teachers */}
+                            {userRole === 'teacher' && (
+                                <div className="hidden md:flex flex-1 max-w-xl mx-4 items-center">
+                                    <div className="relative w-full">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i className="fas fa-search text-slate-400"></i>
+                                        </div>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Tìm kiếm học sinh, lớp học, nhiệm vụ..." 
+                                            className="block w-full pl-10 pr-3 py-2 border border-slate-200 dark:border-slate-700 rounded-full bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex items-center space-x-3 sm:space-x-4">
+                                <button 
+                                    onClick={() => {
+                                        const newRole = userRole === 'student' ? 'teacher' : 'student';
+                                        setUserRole(newRole);
+                                        setCurrentTab(newRole === 'teacher' ? 'teacher_dashboard' : 'home');
+                                    }}
+                                    className="px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1"
+                                >
+                                    <i className={`fas ${userRole === 'student' ? 'fa-chalkboard-teacher' : 'fa-user-graduate'}`}></i>
+                                    <span className="hidden sm:inline">{userRole === 'student' ? 'Góc Giáo viên' : 'Góc Học sinh'}</span>
+                                </button>
+                                
+                                {userRole === 'student' && <button className="text-slate-500 hover:text-primary-600 dark:text-slate-400 md:hidden lg:block"><i className="fas fa-search"></i></button>}
+                                <button className="relative text-slate-500 hover:text-primary-600 dark:text-slate-400">
+                                    <i className="fas fa-bell"></i>
+                                    {userRole === 'teacher' && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>}
+                                </button>
+                                <button onClick={toggleDarkMode} className="text-slate-500 hover:text-primary-600 dark:text-slate-400">
+                                    <i className={`fas ${darkMode ? 'fa-sun' : 'fa-moon'}`}></i>
+                                </button>
+                                
+                                <div className="flex items-center gap-2 cursor-pointer">
+                                    <img 
+                                        src={userRole === 'teacher' ? "https://placehold.co/100x100/6366f1/ffffff?text=GV" : "https://placehold.co/100x100/f59e0b/ffffff?text=HS"} 
+                                        alt="Profile" 
+                                        className="w-8 h-8 rounded-full border-2 border-slate-200 dark:border-slate-700" 
+                                    />
+                                    {userRole === 'teacher' && (
+                                        <div className="hidden sm:flex flex-col text-xs">
+                                            <span className="font-bold">Cô Hoàng Lan Anh</span>
+                                            <span className="text-slate-500">Giáo viên Ngữ văn</span>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                {userRole === 'student' && (
+                                    <button className="lg:hidden text-slate-500" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                                        <i className="fas fa-bars text-xl"></i>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    {/* Mobile Menu Dropdown */}
+                    {isMenuOpen && userRole === 'student' && (
+                        <div className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 pt-2 pb-3 space-y-1">
+                             {studentNavItems.map(item => (
+                                <button 
+                                    key={item.id} 
+                                    onClick={() => {setCurrentTab(item.id); setIsMenuOpen(false);}}
+                                    className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-slate-800"
+                                >
+                                    <i className={`fas ${item.icon} w-6 text-center mr-2 text-primary-500`}></i> {item.label} <span className="text-sm opacity-60 ml-2">({item.en})</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        // --- HOME VIEW ---
+        const HomeView = ({ setCurrentTab }) => {
+            const [selectedTime, setSelectedTime] = useState(null);
+
+            return (
+                <div className="fade-in space-y-16 py-8">
+                    {/* Hero Section */}
+                    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-12 bg-white dark:bg-slate-800 rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden relative">
+                            <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary-100 dark:bg-primary-900/30 rounded-full blur-3xl opacity-50"></div>
+                            
+                            <div className="flex-1 space-y-6 z-10">
+                                <div className="inline-block px-4 py-1.5 rounded-full bg-accent-light text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-sm font-semibold mb-2">
+                                    <i className="fas fa-star mr-2"></i>Nền tảng tự học số 1
+                                </div>
+                                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-slate-900 dark:text-white">
+                                    LITPATH <br/>
+                                    <span className="text-primary-600 dark:text-primary-400 text-3xl md:text-4xl block mt-2">Văn Tự Học Song Ngữ</span>
+                                </h1>
+                                <div>
+                                    <p className="text-xl font-medium text-slate-700 dark:text-slate-300">Mỗi giờ tự học – Một bước trưởng thành.</p>
+                                    <p className="text-md text-slate-500 dark:text-slate-400 italic">One self-study session – One step forward.</p>
+                                </div>
+                                <p className="text-slate-600 dark:text-slate-300 max-w-lg leading-relaxed">
+                                    Không gian tự học môn Ngữ văn giúp học sinh đặt mục tiêu, học theo lộ trình, luyện tập, tự đánh giá và mở rộng vốn tiếng Anh.
+                                </p>
+                                <div className="flex flex-wrap gap-4 pt-4">
+                                    <Button onClick={() => setCurrentTab('reading')} className="text-lg px-8 py-3"><i className="fas fa-rocket mr-2"></i>Bắt đầu tự học</Button>
+                                    <Button variant="outline" onClick={() => setCurrentTab('library')} className="text-lg px-8 py-3 bg-white dark:bg-transparent">Khám phá lộ trình</Button>
+                                </div>
+                            </div>
+                            <div className="flex-1 relative z-10 w-full max-w-md">
+                                <img src="https://placehold.co/600x500/e0e7ff/4f46e5?text=Student+Learning+Illustration" alt="Học sinh đang học" className="rounded-2xl shadow-lg w-full object-cover transform rotate-2 hover:rotate-0 transition-transform duration-500" />
+                                <div className="absolute -top-4 -left-4 bg-white dark:bg-slate-700 p-3 rounded-xl shadow-lg animate-bounce" style={{animationDuration: '3s'}}>
+                                    <i className="fas fa-book text-primary-500 text-2xl"></i>
+                                </div>
+                                <div className="absolute -bottom-4 -right-4 bg-white dark:bg-slate-700 p-3 rounded-xl shadow-lg animate-bounce" style={{animationDuration: '4s', animationDelay: '1s'}}>
+                                    <span className="font-bold text-action-main">A+</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Study Session Block */}
+                    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center space-y-2 mb-10">
+                            <h2 className="text-3xl font-bold">Hôm nay em muốn học trong bao lâu?</h2>
+                            <p className="text-slate-500">How long would you like to study today?</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {[
+                                { min: 15, type: 'Quick Study', title: 'Học nhanh', icon: 'fa-bolt', color: 'text-yellow-500' },
+                                { min: 30, type: 'Standard Study', title: 'Tiêu chuẩn', icon: 'fa-clock', color: 'text-primary-500' },
+                                { min: 45, type: 'Deep Study', title: 'Học sâu', icon: 'fa-brain', color: 'text-purple-500' }
+                            ].map(item => (
+                                <div 
+                                    key={item.min} 
+                                    onClick={() => setSelectedTime(item.min)}
+                                    className={`cursor-pointer p-6 rounded-2xl border-2 transition-all duration-300 text-center flex flex-col items-center gap-3 ${selectedTime === item.min ? 'border-primary-500 bg-primary-50 dark:bg-slate-800 shadow-md transform -translate-y-1' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-300'}`}
+                                >
+                                    <i className={`fas ${item.icon} text-4xl ${item.color}`}></i>
+                                    <div>
+                                        <h3 className="text-2xl font-bold">{item.min} phút</h3>
+                                        <p className="text-sm text-slate-500 font-medium">{item.type}</p>
+                                    </div>
+                                    {selectedTime === item.min && (
+                                        <div className="mt-4 fade-in w-full">
+                                            <Button variant="primary" className="w-full text-sm py-2">Tạo lộ trình học</Button>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Level Selection Block */}
+                    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center space-y-2 mb-10">
+                            <h2 className="text-3xl font-bold">Chọn cấp độ thử thách</h2>
+                            <p className="text-slate-500">Choose your challenge level</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* Card 1 */}
+                            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border-t-4 border-green-400 shadow-sm hover:shadow-lg transition-shadow relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-4 opacity-10 text-6xl"><i className="fas fa-seedling"></i></div>
+                                <h3 className="text-xl font-bold text-green-600 flex items-center gap-2"><i className="fas fa-leaf"></i> Foundation</h3>
+                                <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mb-4">Cơ bản - Ôn kiến thức nền tảng</p>
+                                <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
+                                    <li><i className="fas fa-check text-green-500 mr-2"></i>Nhận biết thể loại</li>
+                                    <li><i className="fas fa-check text-green-500 mr-2"></i>Xác định phương thức biểu đạt</li>
+                                    <li><i className="fas fa-check text-green-500 mr-2"></i>Nhận biết biện pháp tu từ</li>
+                                </ul>
+                                <Button variant="outline" className="w-full !border-green-500 !text-green-600 hover:!bg-green-50 dark:hover:!bg-green-900/30">Chọn cấp độ này</Button>
+                            </div>
+                            {/* Card 2 */}
+                            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border-t-4 border-primary-500 shadow-sm hover:shadow-lg transition-shadow relative overflow-hidden transform md:-translate-y-4">
+                                <div className="absolute top-0 right-0 p-4 opacity-10 text-6xl text-primary-500"><i className="fas fa-chart-line"></i></div>
+                                <h3 className="text-xl font-bold text-primary-600 flex items-center gap-2"><i className="fas fa-layer-group"></i> Development</h3>
+                                <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mb-4">Phát triển - Nâng cao phân tích</p>
+                                <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
+                                    <li><i className="fas fa-check text-primary-500 mr-2"></i>Giải thích chi tiết</li>
+                                    <li><i className="fas fa-check text-primary-500 mr-2"></i>Phân tích hình ảnh, điểm nhìn</li>
+                                    <li><i className="fas fa-check text-primary-500 mr-2"></i>Rút ra thông điệp</li>
+                                </ul>
+                                <Button className="w-full">Chọn cấp độ này</Button>
+                            </div>
+                            {/* Card 3 */}
+                            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border-t-4 border-action-main shadow-sm hover:shadow-lg transition-shadow relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-4 opacity-10 text-6xl text-action-main"><i className="fas fa-mountain"></i></div>
+                                <h3 className="text-xl font-bold text-action-main flex items-center gap-2"><i className="fas fa-fire"></i> Challenge</h3>
+                                <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mb-4">Thử thách - Vận dụng sáng tạo</p>
+                                <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
+                                    <li><i className="fas fa-check text-action-main mr-2"></i>Viết đoạn văn mở rộng</li>
+                                    <li><i className="fas fa-check text-action-main mr-2"></i>Tóm tắt bằng tiếng Anh</li>
+                                    <li><i className="fas fa-check text-action-main mr-2"></i>Liên hệ thực tế</li>
+                                </ul>
+                                <Button variant="outline" className="w-full !border-action-main !text-action-main hover:!bg-orange-50 dark:hover:!bg-orange-900/30">Chọn cấp độ này</Button>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Workflow Block */}
+                    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+                        <div className="bg-white dark:bg-slate-800 py-12 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
+                            <div className="text-center mb-10">
+                                <h2 className="text-3xl font-bold mb-2">Quy trình tự học 4 bước</h2>
+                                <p className="text-slate-500">Self-study Workflow</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative px-8">
+                                <div className="hidden md:block absolute top-1/2 left-20 right-20 h-1 bg-slate-100 dark:bg-slate-700 -z-10 transform -translate-y-1/2"></div>
+                                
+                                {[
+                                    { step: 1, en: 'Set a Goal', vi: 'Đặt mục tiêu', desc: 'Chọn điều cần hoàn thành.', icon: 'fa-bullseye', color: 'bg-blue-100 text-blue-600' },
+                                    { step: 2, en: 'Learn', vi: 'Học kiến thức', desc: 'Học qua thẻ, sơ đồ, audio.', icon: 'fa-book-reader', color: 'bg-green-100 text-green-600' },
+                                    { step: 3, en: 'Practise', vi: 'Luyện tập', desc: 'Trả lời câu hỏi, làm bài.', icon: 'fa-pencil-alt', color: 'bg-yellow-100 text-yellow-600' },
+                                    { step: 4, en: 'Reflect', vi: 'Tự đánh giá', desc: 'Nhìn lại và lập kế hoạch.', icon: 'fa-lightbulb', color: 'bg-purple-100 text-purple-600' }
+                                ].map((s) => (
+                                    <div key={s.step} className="flex flex-col items-center text-center bg-white dark:bg-slate-800 p-2">
+                                        <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl mb-4 shadow-sm z-10 border-4 border-white dark:border-slate-800 ${s.color}`}>
+                                            <i className={`fas ${s.icon}`}></i>
+                                        </div>
+                                        <h4 className="font-bold text-lg">Bước {s.step}: {s.en}</h4>
+                                        <p className="font-medium text-slate-700 dark:text-slate-300 mb-1">{s.vi}</p>
+                                        <p className="text-sm text-slate-500">{s.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            );
+        };
+
+        // --- LIBRARY VIEW ---
+        const LibraryView = () => {
+            const [filter, setFilter] = useState('All');
+            const grades = ['All', '10', '11', '12'];
+
+            return (
+                <div className="fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+                    <div>
+                        <h1 className="text-3xl font-bold">Thư viện Ngữ văn</h1>
+                        <p className="text-slate-500">Literature Library - Chọn chuyên đề để bắt đầu</p>
+                    </div>
+
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                        {grades.map(g => (
+                            <button 
+                                key={g} 
+                                onClick={() => setFilter(g)}
+                                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${filter === g ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+                            >
+                                {g === 'All' ? 'Tất cả lớp' : `Lớp ${g}`}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {MOCK_TOPICS.filter(t => filter === 'All' || t.grade === filter).map(topic => (
+                            <div key={topic.id} className="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group border border-slate-100 dark:border-slate-700 flex flex-col">
+                                <div className="h-40 overflow-hidden relative">
+                                    <img src={topic.image} alt={topic.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                    <div className="absolute top-3 left-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur px-2 py-1 rounded text-xs font-bold text-primary-600">Lớp {topic.grade}</div>
+                                </div>
+                                <div className="p-5 flex-1 flex flex-col">
+                                    <div className="flex items-center gap-2 mb-2 text-sm text-slate-500">
+                                        <i className={`fas ${topic.icon}`}></i>
+                                        <span>{topic.time}</span> • <span>{topic.level}</span>
+                                    </div>
+                                    <h3 className="text-xl font-bold mb-1">{topic.title}</h3>
+                                    <p className="text-sm text-slate-500 italic mb-4">{topic.en}</p>
+                                    
+                                    <div className="mt-auto">
+                                        <div className="flex justify-between text-xs mb-1 font-medium">
+                                            <span>Tiến độ</span>
+                                            <span>{topic.progress}%</span>
+                                        </div>
+                                        <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mb-4">
+                                            <div className="bg-primary-500 h-2 rounded-full" style={{width: `${topic.progress}%`}}></div>
+                                        </div>
+                                        <Button className="w-full text-sm py-2">Học ngay</Button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- READING LAB VIEW ---
+        const ReadingLabView = () => {
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [timeLeft, setTimeLeft] = useState(15 * 60);
+            
+            useEffect(() => {
+                const timer = setInterval(() => setTimeLeft(prev => prev > 0 ? prev - 1 : 0), 1000);
+                return () => clearInterval(timer);
+            }, []);
+
+            const formatTime = (sec) => `${Math.floor(sec / 60).toString().padStart(2, '0')}:${(sec % 60).toString().padStart(2, '0')}`;
+
+            const handleAnswer = (idx) => {
+                setSelectedAnswer(idx);
+                setShowFeedback(false);
+            };
+
+            const submitAnswer = () => {
+                if(selectedAnswer !== null) setShowFeedback(true);
+            };
+
+            return (
+                <div className="fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 h-auto md:h-[calc(100vh-4rem)] flex flex-col">
+                    <div className="flex justify-between items-center mb-4">
+                        <div>
+                            <h1 className="text-2xl font-bold flex items-center gap-2"><i className="fas fa-glasses text-primary-500"></i> Phòng đọc hiểu</h1>
+                            <p className="text-sm text-slate-500">Reading Lab - Đọc kĩ văn bản và trả lời câu hỏi</p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="bg-white dark:bg-slate-800 px-4 py-2 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 font-mono text-lg text-primary-600 font-bold flex items-center gap-2">
+                                <i className="far fa-clock"></i> {formatTime(timeLeft)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 flex flex-col md:flex-row gap-6 min-h-0">
+                        {/* Text Content */}
+                        <div className="flex-1 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 overflow-y-auto relative h-96 md:h-auto">
+                            <h2 className="text-xl font-bold mb-4 text-center">Vợ nhặt (Trích) - Kim Lân</h2>
+                            <div className="text-slate-700 dark:text-slate-300 leading-relaxed space-y-4 text-justify font-serif text-lg">
+                                <p>Cái đói đã tràn đến xóm này tự lúc nào. Những gia đình từ những vùng Nam Định, Thái Bình, đội chiếu lũ lượt bồng bế, dắt díu nhau lên xanh xám như những bóng ma, và nằm ngổn ngang khắp lều chợ. Người chết như ngả rạ. Không buổi sáng nào người trong làng đi chợ, đi làm đồng không gặp ba bốn thây nằm còng queo bên đường.</p>
+                                <p>Không khí vẩn lên mùi ẩm thối của rác rưởi và mùi gây của xác người. Giữa cái cảnh tối sầm lại vì đói khát ấy, một buổi chiều người trong xóm bỗng thấy Tràng về với một người đàn bà nữa. Mặt hắn có một vẻ gì phớn phở khác thường. Hắn tủm tỉm cười nụ một mình và hai mắt thì sáng lên lấp lánh. Người đàn bà đi sau hắn chừng ba bốn bước. Thị cắp cái thúng con, đầu hơi cúi xuống, cái nón rách tàng nghiêng nghiêng che khuất đi nửa mặt...</p>
+                            </div>
+                            <div className="sticky bottom-0 right-0 text-right mt-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur pb-2">
+                                <button className="text-primary-600 text-sm hover:underline"><i className="fas fa-language"></i> Dịch sang tiếng Anh (Translate)</button>
+                            </div>
+                        </div>
+
+                        {/* Quiz Section */}
+                        <div className="flex-1 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col">
+                            <div className="mb-2 text-sm font-bold text-accent-main uppercase tracking-wider">Câu hỏi 1 / 5</div>
+                            <h3 className="text-lg font-semibold mb-4">Chi tiết "Người chết như ngả rạ" sử dụng biện pháp tu từ gì? <br/><span className="text-sm font-normal text-slate-500 italic">(What rhetorical device is used in the detail "Người chết như ngả rạ"?)</span></h3>
+                            
+                            <div className="space-y-3 mb-6 flex-1">
+                                {["Ẩn dụ (Metaphor)", "Hoán dụ (Metonymy)", "So sánh (Simile)", "Nhân hóa (Personification)"].map((ans, idx) => (
+                                    <div 
+                                        key={idx} 
+                                        onClick={() => handleAnswer(idx)}
+                                        className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${selectedAnswer === idx ? 'border-primary-500 bg-primary-50 dark:bg-slate-700' : 'border-slate-200 dark:border-slate-600 hover:border-primary-300'}`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedAnswer === idx ? 'border-primary-500' : 'border-slate-400'}`}>
+                                                {selectedAnswer === idx && <div className="w-2.5 h-2.5 bg-primary-500 rounded-full"></div>}
+                                            </div>
+                                            <span>{ans}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Feedback */}
+                            {showFeedback && (
+                                <div className={`p-4 rounded-xl mb-4 ${selectedAnswer === 2 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'} fade-in`}>
+                                    <p className="font-bold mb-1"><i className={`fas ${selectedAnswer === 2 ? 'fa-check-circle' : 'fa-times-circle'} mr-2`}></i>{selectedAnswer === 2 ? 'Excellent! (Xuất sắc!)' : 'Try again! (Hãy thử lại!)'}</p>
+                                    <p className="text-sm">Đáp án đúng là <strong>So sánh (Simile)</strong>. Tác giả so sánh người chết nhiều, la liệt như rạ rơm bị cắt ngả xuống đồng.</p>
+                                </div>
+                            )}
+
+                            <div className="flex justify-between gap-2 mt-auto">
+                                <Button variant="outline" className="flex-1">Lưu bài (Save)</Button>
+                                {!showFeedback ? (
+                                    <Button onClick={submitAnswer} className="flex-1">Nộp bài (Submit)</Button>
+                                ) : (
+                                    <Button variant="accent" className="flex-1">Câu tiếp theo (Next) <i className="fas fa-arrow-right ml-2"></i></Button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ENGLISH CORNER VIEW ---
+        const EnglishCornerView = () => {
+            const [activeTab, setActiveTab] = useState('vocab');
+
+            const Flashcard = ({ item }) => {
+                const [isFlipped, setIsFlipped] = useState(false);
+                return (
+                    <div className="h-64 cursor-pointer group perspective-1000" onClick={() => setIsFlipped(!isFlipped)}>
+                        <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
+                            {/* Front */}
+                            <div className="absolute inset-0 backface-hidden bg-white dark:bg-slate-800 rounded-2xl shadow border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center p-6 text-center hover:shadow-md">
+                                <span className="text-slate-400 mb-4"><i className="fas fa-volume-up text-xl hover:text-primary-500 transition-colors" onClick={(e) => {e.stopPropagation();}}></i></span>
+                                <h3 className="text-2xl font-bold text-primary-600 dark:text-primary-400 mb-2">{item.en}</h3>
+                                <p className="text-sm text-slate-500 font-mono">{item.pron}</p>
+                                <p className="mt-auto text-xs text-slate-400">Chạm để lật (Tap to flip)</p>
+                            </div>
+                            {/* Back */}
+                            <div className="absolute inset-0 backface-hidden bg-primary-600 text-white rounded-2xl shadow p-6 flex flex-col items-center justify-center text-center rotate-y-180">
+                                <h3 className="text-2xl font-bold text-accent-light mb-4">{item.vi}</h3>
+                                <div className="space-y-2 text-sm">
+                                    <p className="italic bg-white/10 p-2 rounded">"{item.ex}"</p>
+                                    <p className="opacity-90">{item.exVi}</p>
+                                </div>
+                                <button className="mt-auto bg-white/20 hover:bg-white/30 px-3 py-1 rounded-full text-xs transition-colors" onClick={(e) => e.stopPropagation()}>Lưu từ</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+                     <div className="text-center mb-8">
+                        <h1 className="text-3xl font-bold"><i className="fas fa-language text-primary-500 mr-2"></i>Góc tiếng Anh</h1>
+                        <p className="text-slate-500">English Corner - Học thuật ngữ và mẫu câu văn học</p>
+                    </div>
+
+                    <div className="flex justify-center mb-8">
+                        <div className="bg-slate-200 dark:bg-slate-800 p-1 rounded-full flex gap-1 overflow-x-auto">
+                            {[
+                                { id: 'vocab', label: 'Từ vựng', icon: 'fa-spell-check' },
+                                { id: 'frames', label: 'Mẫu câu', icon: 'fa-quote-left' },
+                                { id: 'challenge', label: 'Thử thách', icon: 'fa-trophy' }
+                            ].map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`px-6 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap ${activeTab === tab.id ? 'bg-white dark:bg-slate-700 shadow text-primary-600 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
+                                >
+                                    <i className={`fas ${tab.icon} mr-2`}></i>{tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {activeTab === 'vocab' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 fade-in">
+                            {MOCK_VOCAB.map((item, idx) => <Flashcard key={idx} item={item} />)}
+                        </div>
+                    )}
+
+                    {activeTab === 'frames' && (
+                        <div className="max-w-3xl mx-auto space-y-4 fade-in">
+                            {[
+                                { en: "The main character is...", vi: "Nhân vật chính là..." },
+                                { en: "The story is told by...", vi: "Câu chuyện được kể bởi..." },
+                                { en: "This detail shows that...", vi: "Chi tiết này cho thấy..." },
+                                { en: "The message of the text is...", vi: "Thông điệp của văn bản là..." }
+                            ].map((frame, idx) => (
+                                <div key={idx} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                                    <p className="font-bold text-lg text-primary-600 mb-1">{frame.en}</p>
+                                    <p className="text-sm text-slate-500 mb-4">{frame.vi}</p>
+                                    <div className="flex gap-2">
+                                        <input type="text" placeholder="Hoàn thành câu bằng tiếng Anh..." className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
+                                        <Button variant="outline" className="px-4 py-2"><i className="fas fa-check"></i></Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {activeTab === 'challenge' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 fade-in">
+                             <div className="bg-gradient-to-br from-orange-100 to-rose-100 dark:from-orange-900/30 dark:to-rose-900/30 p-6 rounded-2xl border border-orange-200 dark:border-orange-800">
+                                <h3 className="text-xl font-bold mb-2 flex items-center gap-2"><i className="fas fa-microphone text-action-main"></i> Ghi âm</h3>
+                                <p className="mb-4 text-sm text-slate-700 dark:text-slate-300">Ghi âm 1 phút giới thiệu tác phẩm bạn yêu thích bằng tiếng Anh.</p>
+                                <button className="w-16 h-16 rounded-full bg-action-main text-white text-2xl shadow-lg hover:scale-105 transition-transform mx-auto block"><i className="fas fa-play"></i></button>
+                            </div>
+                            <div className="bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 p-6 rounded-2xl border border-blue-200 dark:border-blue-800">
+                                <h3 className="text-xl font-bold mb-2 flex items-center gap-2"><i className="fas fa-pen-nib text-primary-600"></i> Viết tóm tắt</h3>
+                                <p className="mb-4 text-sm text-slate-700 dark:text-slate-300">Tóm tắt văn bản "Vợ nhặt" trong 30-50 từ bằng tiếng Anh.</p>
+                                <textarea rows="3" placeholder="Type here..." className="w-full bg-white/80 dark:bg-slate-900/80 rounded-lg p-3 text-sm border-none focus:ring-2 focus:ring-primary-500 mb-2"></textarea>
+                                <Button className="w-full text-sm py-2">Gửi nhiệm vụ</Button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- DIARY VIEW ---
+        const DiaryView = () => {
+            const emojis = [
+                { icon: '🤩', label: 'Rất tốt', en: 'Great' },
+                { icon: '😊', label: 'Tự tin', en: 'Confident' },
+                { icon: '😐', label: 'Bình thường', en: 'Normal' },
+                { icon: '😕', label: 'Hơi khó', en: 'A bit hard' },
+                { icon: '🆘', label: 'Cần hỗ trợ', en: 'Need help' }
+            ];
+            const [selectedEmoji, setSelectedEmoji] = useState(1);
+
+            return (
+                <div className="fade-in max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                     <div className="text-center mb-8">
+                        <h1 className="text-3xl font-bold">Nhật kí tự học</h1>
+                        <p className="text-slate-500">Reflection Diary - Nhìn lại hành trình hôm nay</p>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-10 shadow-sm border border-slate-200 dark:border-slate-700 space-y-8">
+                        <div>
+                            <label className="block font-bold mb-3">Em cảm thấy thế nào sau phiên học? (How do you feel?)</label>
+                            <div className="flex flex-wrap gap-4">
+                                {emojis.map((em, idx) => (
+                                    <div 
+                                        key={idx} 
+                                        onClick={() => setSelectedEmoji(idx)}
+                                        className={`cursor-pointer flex flex-col items-center p-3 rounded-xl transition-all ${selectedEmoji === idx ? 'bg-primary-50 dark:bg-slate-700 ring-2 ring-primary-500 scale-110' : 'hover:bg-slate-50 dark:hover:bg-slate-700 opacity-70 hover:opacity-100'}`}
+                                    >
+                                        <span className="text-3xl mb-1">{em.icon}</span>
+                                        <span className="text-xs font-medium">{em.label}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-6">
+                            <div>
+                                <label className="block font-bold mb-2">Hôm nay em đã học được điều gì? <span className="text-xs text-slate-400 font-normal ml-2">Today I learned...</span></label>
+                                <textarea className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 focus:ring-2 focus:ring-primary-500 outline-none transition-shadow" rows="3" placeholder="Nhập câu trả lời..."></textarea>
+                            </div>
+                            <div>
+                                <label className="block font-bold mb-2">Nội dung nào em còn chưa hiểu? <span className="text-xs text-slate-400 font-normal ml-2">I found it difficult to...</span></label>
+                                <textarea className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 focus:ring-2 focus:ring-primary-500 outline-none transition-shadow" rows="2" placeholder="Nhập câu trả lời..."></textarea>
+                            </div>
+                            <div>
+                                <label className="block font-bold mb-2">Em sẽ làm gì trong phiên học tiếp theo? <span className="text-xs text-slate-400 font-normal ml-2">Next time, I will...</span></label>
+                                <textarea className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 focus:ring-2 focus:ring-primary-500 outline-none transition-shadow" rows="2" placeholder="Nhập câu trả lời..."></textarea>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-700">
+                            <Button className="px-8 py-3 text-lg"><i className="fas fa-save mr-2"></i>Lưu nhật kí</Button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- PROGRESS VIEW ---
+        const ProgressView = () => {
+            const stats = [
+                { label: "Số phiên tự học", val: "24", icon: "fa-calendar-check", color: "text-blue-500", bg: "bg-blue-100" },
+                { label: "Giờ học", val: "18h", icon: "fa-clock", color: "text-green-500", bg: "bg-green-100" },
+                { label: "Từ vựng đã học", val: "150+", icon: "fa-spell-check", color: "text-purple-500", bg: "bg-purple-100" },
+                { label: "Chuỗi ngày", val: "5🔥", icon: "fa-fire", color: "text-orange-500", bg: "bg-orange-100" }
+            ];
+
+            const badges = [
+                { name: "Đọc chăm chỉ", en: "Avid Reader", icon: "fa-book-open", locked: false },
+                { name: "Bậc thầy từ vựng", en: "Vocab Master", icon: "fa-crown", locked: false },
+                { name: "Nhà phân tích trẻ", en: "Young Analyst", icon: "fa-search", locked: true },
+                { name: "Người học kiên trì", en: "Persistent Learner", icon: "fa-mountain", locked: true }
+            ];
+
+            return (
+                <div className="fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+                     <div>
+                        <h1 className="text-3xl font-bold">Tiến trình của tôi</h1>
+                        <p className="text-slate-500">My Progress - Bảng điều khiển cá nhân</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                        {stats.map((s, idx) => (
+                            <div key={idx} className="bg-white dark:bg-slate-800 p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row items-center gap-4 text-center md:text-left">
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl ${s.bg} ${s.color} dark:bg-slate-700`}>
+                                    <i className={`fas ${s.icon}`}></i>
+                                </div>
+                                <div>
+                                    <p className="text-2xl font-bold">{s.val}</p>
+                                    <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{s.label}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                            <h3 className="font-bold text-lg mb-4 border-b border-slate-100 dark:border-slate-700 pb-2">Hoạt động tuần này (Activity)</h3>
+                            <div className="h-48 flex items-end justify-between gap-2 pt-4">
+                                {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day, idx) => {
+                                    const height = Math.floor(Math.random() * 80) + 20;
+                                    return (
+                                        <div key={idx} className="w-full flex flex-col items-center gap-2 group cursor-pointer h-full justify-end">
+                                            <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-t-md relative flex items-end" style={{height: '100%'}}>
+                                                <div className="w-full bg-primary-400 group-hover:bg-primary-600 transition-colors rounded-t-md absolute bottom-0" style={{height: `${height}%`}}></div>
+                                                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity z-10">{height}m</div>
+                                            </div>
+                                            <span className="text-sm text-slate-500 font-medium">{day}</span>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                            <h3 className="font-bold text-lg mb-4 border-b border-slate-100 dark:border-slate-700 pb-2">Huy hiệu (Badges)</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                {badges.map((b, idx) => (
+                                    <div key={idx} className={`text-center p-3 rounded-xl border ${b.locked ? 'border-slate-200 dark:border-slate-700 opacity-50 grayscale' : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20'}`}>
+                                        <i className={`fas ${b.icon} text-3xl mb-2 ${b.locked ? 'text-slate-400' : 'text-amber-500'}`}></i>
+                                        <p className="text-xs font-bold leading-tight">{b.name}</p>
+                                        <p className="text-[10px] text-slate-500">{b.en}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- TEACHER DASHBOARD VIEW ---
+        const TeacherDashboardView = () => {
+            const sidebarItems = [
+                { id: 'dashboard', label: 'Trang chủ', en: 'Dashboard', icon: 'fa-home', active: true },
+                { id: 'classes', label: 'Quản lý lớp học', en: 'Classes', icon: 'fa-users' },
+                { id: 'assignments', label: 'Giao nhiệm vụ', en: 'Assignments', icon: 'fa-tasks' },
+                { id: 'assessments', label: 'Kiểm tra & Đánh giá', en: 'Assessments', icon: 'fa-clipboard-check' },
+                { id: 'progress', label: 'Tiến trình học tập', en: 'Learning Progress', icon: 'fa-chart-pie' },
+                { id: 'reports', label: 'Kết quả & Báo cáo', en: 'Results & Reports', icon: 'fa-file-alt' },
+                { id: 'atrisk', label: 'Học sinh cần hỗ trợ', en: 'At-risk Students', icon: 'fa-exclamation-circle' }
+            ];
+
+            const stats = [
+                { icon: "fa-book-open", color: "text-purple-600", bg: "bg-purple-100", label: "Giao thêm bài tập", value: "8", sub: "+2 so với tuần trước" },
+                { icon: "fa-users", color: "text-blue-600", bg: "bg-blue-100", label: "HS hoàn thành tốt", value: "24", sub: "80% lớp học" },
+                { icon: "fa-check-circle", color: "text-green-600", bg: "bg-green-100", label: "Tiến độ học tập", value: "86.5%", sub: "+5.2% so với tuần trước" },
+                { icon: "fa-exclamation-triangle", color: "text-amber-600", bg: "bg-amber-100", label: "HS cần chú ý", value: "5", sub: "Cần phản hồi ngay" },
+                { icon: "fa-tasks", color: "text-indigo-600", bg: "bg-indigo-100", label: "Bài tập cần xử lý", value: "12", sub: "Đã nộp trong 24h" }
+            ];
+
+            const aiActions = [
+                { title: "Phân tích lỗi thường gặp", desc: "AI phân tích lỗi sai trong bài viết của học sinh và gợi ý phương án cải thiện.", icon: "fa-search", color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
+                { title: "Tóm tắt kết quả lớp", desc: "Điểm mạnh, điểm yếu, điểm cần cải thiện của lớp học.", icon: "fa-file-alt", color: "text-blue-600", bg: "bg-blue-50", border: "border-blue-200" },
+                { title: "Phát hiện HS chậm tiến độ", desc: "AI cảnh báo học sinh có dấu hiệu giảm tiến độ hoặc ít hoạt động.", icon: "fa-exclamation-circle", color: "text-red-600", bg: "bg-red-50", border: "border-red-200" },
+                { title: "Gợi ý nhiệm vụ bổ sung", desc: "Đề xuất bài tập và tư liệu phụ trợ để củng cố kiến thức.", icon: "fa-lightbulb", color: "text-green-600", bg: "bg-green-50", border: "border-green-200" },
+                { title: "Soạn phản hồi ban đầu", desc: "Tự động tạo các phản hồi gợi ý dựa trên kết quả bài làm.", icon: "fa-pen", color: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200" },
+                { title: "Đề xuất kế hoạch can thiệp", desc: "Đề xuất kế hoạch hỗ trợ cá nhân hóa nhóm học sinh.", icon: "fa-chart-line", color: "text-indigo-600", bg: "bg-indigo-50", border: "border-indigo-200" }
+            ];
+
+            return (
+                <div className="fade-in max-w-[1400px] mx-auto px-4 py-6">
+                    <div className="flex flex-col md:flex-row gap-6">
+                        {/* Sidebar */}
+                        <aside className="w-full md:w-64 flex-shrink-0">
+                            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 h-full">
+                                <div className="space-y-1">
+                                    {sidebarItems.map(item => (
+                                        <button 
+                                            key={item.id}
+                                            className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${item.active ? 'bg-primary-50 text-primary-700 dark:bg-slate-700 dark:text-primary-400 font-semibold' : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-700/50'}`}
+                                        >
+                                            <i className={`fas ${item.icon} w-5 mt-0.5 text-center ${item.active ? 'text-primary-600' : 'text-slate-400'}`}></i>
+                                            <div>
+                                                <div className="text-sm">{item.label}</div>
+                                                <div className="text-[10px] text-slate-400 font-normal">{item.en}</div>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Banner AI Assistant */}
+                                <div className="mt-8 p-4 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-xl border border-indigo-100 dark:border-indigo-800 text-center">
+                                    <div className="w-12 h-12 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm text-purple-600">
+                                        <i className="fas fa-robot text-xl"></i>
+                                    </div>
+                                    <h4 className="font-bold text-sm text-indigo-900 dark:text-indigo-300 mb-1">AI Teaching Assistant</h4>
+                                    <p className="text-xs text-slate-500 mb-3">Trợ lý AI hỗ trợ giáo viên</p>
+                                    <button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 rounded-lg transition-colors">
+                                        Hỏi trợ lý AI <i className="fas fa-sparkles ml-1"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </aside>
+
+                        {/* Main Content */}
+                        <main className="flex-1 space-y-6 min-w-0">
+                            <div>
+                                <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    AI HỖ TRỢ GIÁO VIÊN
+                                    <span className="bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 text-xs px-2 py-0.5 rounded-full font-semibold uppercase">Beta</span>
+                                </h1>
+                                <p className="text-slate-500 text-sm mt-1">AI Teaching Assistant - Trợ lý AI đồng hành cùng bạn trong việc giảng dạy và đánh giá học sinh.</p>
+                            </div>
+
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                {stats.map((s, idx) => (
+                                    <div key={idx} className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <div className={`w-8 h-8 rounded flex items-center justify-center ${s.bg} ${s.color}`}>
+                                                <i className={`fas ${s.icon}`}></i>
+                                            </div>
+                                            <span className="text-xl font-bold text-slate-800 dark:text-white">{s.value}</span>
+                                        </div>
+                                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 leading-tight mb-1">{s.label}</p>
+                                        <p className="text-[10px] text-slate-500">{s.sub}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div className="lg:col-span-2 space-y-6">
+                                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                                            <i className="fas fa-bolt text-amber-500"></i> AI hỗ trợ bạn hôm nay
+                                        </h3>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                            {aiActions.map((action, idx) => (
+                                                <div key={idx} className={`p-4 rounded-xl border ${action.border} ${action.bg} dark:bg-slate-800/50 hover:shadow-md transition-shadow cursor-pointer flex flex-col h-full`}>
+                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 bg-white dark:bg-slate-700 shadow-sm ${action.color}`}>
+                                                        <i className={`fas ${action.icon}`}></i>
+                                                    </div>
+                                                    <h4 className="font-semibold text-sm mb-1">{action.title}</h4>
+                                                    <p className="text-xs text-slate-500 mb-3 flex-1 leading-relaxed">{action.desc}</p>
+                                                    <button className={`text-xs font-semibold ${action.color} text-left flex items-center hover:underline`}>
+                                                        Xem chi tiết <i className="fas fa-arrow-right ml-1 text-[10px]"></i>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h3 className="font-bold text-sm">Hoạt động AI gần đây</h3>
+                                            <button className="text-primary-600 text-xs font-medium hover:underline">Xem tất cả <i className="fas fa-angle-right"></i></button>
+                                        </div>
+                                        <div className="flex gap-4 overflow-x-auto pb-2">
+                                            <div className="flex-shrink-0 w-64 p-3 rounded-lg border border-slate-100 dark:border-slate-700 flex items-start gap-3">
+                                                <i className="fas fa-chart-bar text-blue-500 mt-1"></i>
+                                                <div>
+                                                    <p className="text-sm font-semibold">Phân tích bài thi giữa kì</p>
+                                                    <p className="text-xs text-slate-500">Lớp 11A1 • 2 giờ trước</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex-shrink-0 w-64 p-3 rounded-lg border border-slate-100 dark:border-slate-700 flex items-start gap-3">
+                                                <i className="fas fa-comment-dots text-green-500 mt-1"></i>
+                                                <div>
+                                                    <p className="text-sm font-semibold">Tóm tắt đề xuất hỗ trợ</p>
+                                                    <p className="text-xs text-slate-500">Nhóm học sinh yếu • 5 giờ trước</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex-shrink-0 w-64 p-3 rounded-lg border border-slate-100 dark:border-slate-700 flex items-start gap-3">
+                                                <i className="fas fa-exclamation-triangle text-amber-500 mt-1"></i>
+                                                <div>
+                                                    <p className="text-sm font-semibold">Cảnh báo học sinh trễ độ</p>
+                                                    <p className="text-xs text-slate-500">Nguyễn Văn A • Hôm qua</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-6">
+                                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                                            <i className="fas fa-lightbulb text-amber-500"></i> Insight từ AI
+                                        </h3>
+                                        <div className="space-y-4">
+                                            <div className="flex items-start gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
+                                                <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center flex-shrink-0">
+                                                    <i className="fas fa-arrow-up"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 className="text-sm font-semibold">Ai đang thăng tiến độ?</h4>
+                                                    <p className="text-xs text-slate-500 mb-1">5 học sinh vừa có điểm số tăng 30%.</p>
+                                                    <button className="text-xs text-primary-600 hover:underline">Xem danh sách <i className="fas fa-angle-right"></i></button>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-start gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
+                                                <div className="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+                                                    <i className="fas fa-arrow-down"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 className="text-sm font-semibold">Ai đang gặp khó khăn?</h4>
+                                                    <p className="text-xs text-slate-500 mb-1">3 học sinh lớp 12 cần chú ý ở dạng bài Nghị luận.</p>
+                                                    <button className="text-xs text-primary-600 hover:underline">Xem chi tiết <i className="fas fa-angle-right"></i></button>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-start gap-3">
+                                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                                                    <i className="fas fa-book"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 className="text-sm font-semibold">Kỹ năng nào đang cải thiện?</h4>
+                                                    <p className="text-xs text-slate-500 mb-1">Kỹ năng phân tích, lập luận đã cải thiện tốt ở nhóm khá.</p>
+                                                    <button className="text-xs text-primary-600 hover:underline">Xem đề xuất <i className="fas fa-angle-right"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                                        <h3 className="font-bold text-sm mb-4 text-slate-700 dark:text-slate-300">Nguyên tắc hoạt động</h3>
+                                        <div className="flex items-center justify-between text-center relative">
+                                            <div className="absolute top-1/2 left-10 right-10 h-0.5 bg-slate-200 dark:bg-slate-700 -z-10 -translate-y-1/2"></div>
+                                            
+                                            <div className="bg-white dark:bg-slate-700 p-2 rounded-lg shadow-sm border border-slate-200 dark:border-slate-600 w-24">
+                                                <i className="fas fa-robot text-indigo-500 mb-1"></i>
+                                                <p className="text-[10px] font-semibold">AI Đề xuất</p>
+                                            </div>
+                                            <div className="bg-white dark:bg-slate-700 p-2 rounded-lg shadow-sm border border-blue-200 dark:border-blue-800 w-24 ring-2 ring-blue-100">
+                                                <i className="fas fa-user-check text-blue-500 mb-1"></i>
+                                                <p className="text-[10px] font-semibold text-blue-700 dark:text-blue-300">Giáo viên duyệt</p>
+                                            </div>
+                                            <div className="bg-white dark:bg-slate-700 p-2 rounded-lg shadow-sm border border-slate-200 dark:border-slate-600 w-24">
+                                                <i className="fas fa-paper-plane text-green-500 mb-1"></i>
+                                                <p className="text-[10px] font-semibold">HS nhận kết quả</p>
+                                            </div>
+                                        </div>
+                                        <p className="text-[10px] text-center text-slate-500 mt-4 italic">
+                                            <i className="fas fa-info-circle mr-1"></i> AI hỗ trợ giáo viên giảm gánh nặng thao tác lặp lại, nhường quyết định cuối cùng cho giáo viên.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP ENTRY ---
+        const App = () => {
+            const [currentTab, setCurrentTab] = useState('home');
+            const [darkMode, setDarkMode] = useState(false);
+            const [userRole, setUserRole] = useState('student');
+
+            useEffect(() => {
+                if (darkMode) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }, [darkMode]);
+
+            const toggleDarkMode = () => setDarkMode(!darkMode);
+
+            const renderView = () => {
+                switch(currentTab) {
+                    case 'home': return <HomeView setCurrentTab={setCurrentTab} />;
+                    case 'library': return <LibraryView />;
+                    case 'reading': return <ReadingLabView />;
+                    case 'english': return <EnglishCornerView />;
+                    case 'diary': return <DiaryView />;
+                    case 'progress': return <ProgressView />;
+                    case 'teacher_dashboard': return <TeacherDashboardView />;
+                    default: return <HomeView setCurrentTab={setCurrentTab} />;
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans transition-colors duration-300">
+                    <Navbar 
+                        currentTab={currentTab} 
+                        setCurrentTab={setCurrentTab} 
+                        darkMode={darkMode} 
+                        toggleDarkMode={toggleDarkMode} 
+                        userRole={userRole}
+                        setUserRole={setUserRole}
+                    />
+                    
+                    <main className="flex-1 w-full">
+                        {renderView()}
+                    </main>
+
+                    {userRole === 'student' && (
+                        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-10 mt-12">
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-8 h-8 bg-gradient-to-br from-primary-500 to-action-main rounded-lg flex items-center justify-center text-white font-bold text-lg">L</div>
+                                            <span className="font-bold text-lg tracking-tight text-slate-800 dark:text-slate-200">LITPATH</span>
+                                        </div>
+                                        <p className="font-medium text-primary-600 dark:text-primary-400 italic">
+                                            Learn independently, grow confidently.<br/>
+                                            <span className="text-sm text-slate-500 font-normal">Tự học chủ động, trưởng thành tự tin.</span>
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold mb-4">Liên kết</h4>
+                                        <ul className="space-y-2 text-sm text-slate-500">
+                                            <li><a href="#" className="hover:text-primary-600 transition-colors">Hướng dẫn sử dụng</a></li>
+                                            <li><a href="#" className="hover:text-primary-600 transition-colors">Liên hệ giáo viên</a></li>
+                                            <li><a href="#" className="hover:text-primary-600 transition-colors">Chính sách bảo mật</a></li>
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold mb-4">Cộng đồng</h4>
+                                        <div className="flex space-x-4">
+                                            <a href="#" className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:bg-primary-100 hover:text-primary-600 transition-colors"><i className="fab fa-facebook-f"></i></a>
+                                            <a href="#" className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:bg-primary-100 hover:text-primary-600 transition-colors"><i className="fab fa-youtube"></i></a>
+                                            <a href="#" className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:bg-primary-100 hover:text-primary-600 transition-colors"><i className="fab fa-tiktok"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800 text-center text-sm text-slate-400">
+                                    &copy; 2026 LITPATH. Bản quyền thuộc về dự án giáo dục.
+                                </div>
+                            </div>
+                        </footer>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
